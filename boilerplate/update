@@ -160,11 +160,17 @@ if [ ! -f "$CONFIG_FILE" ]; then
   exit 1
 fi
 
-# Consuming repositories use the stable `latest` tag for the boilerplate
-# backing image. Keep an explicit value for local testing or pinning, but do
-# not infer a tag from the consumer's old backing-image-tag file or from Git
-# release tags. This also migrates existing consumers to `latest` below.
-export LATEST_IMAGE_TAG="${LATEST_IMAGE_TAG:-latest}"
+# Keep an existing backing image tag unless the caller explicitly selects a
+# different one. New consumers default to `latest`.
+if [[ -z "${LATEST_IMAGE_TAG:-}" ]]; then
+  backing_image_tag_file="${CONVENTION_ROOT}/_data/backing-image-tag"
+  if [[ -s "$backing_image_tag_file" ]]; then
+    LATEST_IMAGE_TAG=$(cat "$backing_image_tag_file")
+  else
+    LATEST_IMAGE_TAG=latest
+  fi
+fi
+export LATEST_IMAGE_TAG
 
 # The boilerplate commit hash. Export for convention `update` scripts.
 export BOILERPLATE_COMMIT=$(cd ${BP_CLONE} && git rev-parse HEAD)
